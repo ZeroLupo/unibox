@@ -141,6 +141,46 @@ function loadStore() {
   saveStore() // normalize the file / seed on first run
 }
 
+// Keep VS Code from watching/indexing the whole home tree (Library, node_modules,
+// caches, ...). That thrashing — 2 GB of dirtied memory in one session — is what
+// took the tab down. Merge sane excludes into code-server's user settings without
+// clobbering the user's own keys.
+function ensureCodeServerSettings() {
+  const dir = path.join(app.getPath('home'), '.local', 'share', 'code-server', 'User')
+  const file = path.join(dir, 'settings.json')
+  let current = {}
+  try { current = JSON.parse(fs.readFileSync(file, 'utf8')) } catch { /* new file */ }
+  const defaults = {
+    'files.watcherExclude': {
+      '**/.git/objects/**': true, '**/.git/subtree-cache/**': true,
+      '**/node_modules/**': true, '**/dist/**': true, '**/build/**': true,
+      '**/.cache/**': true, '**/.next/**': true, '**/.venv/**': true,
+      '**/Library/**': true, '**/.Trash/**': true, '**/Applications/**': true,
+      '**/Movies/**': true, '**/Music/**': true, '**/Pictures/**': true,
+      '**/Downloads/**': true, '**/.npm/**': true, '**/.cargo/**': true,
+      '**/.rustup/**': true, '**/go/**': true, '**/.wrangler/**': true,
+    },
+    'search.exclude': {
+      '**/node_modules': true, '**/Library': true, '**/.Trash': true,
+      '**/dist': true, '**/build': true, '**/.cache': true,
+    },
+    'files.exclude': { '**/.DS_Store': true },
+    'telemetry.telemetryLevel': 'off',
+    'extensions.autoUpdate': false,
+  }
+  let changed = false
+  for (const k of Object.keys(defaults)) {
+    if (!(k in current)) { current[k] = defaults[k]; changed = true }
+  }
+  if (!changed) return
+  try {
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(file, JSON.stringify(current, null, 4))
+  } catch (err) {
+    console.error('[unibox] could not write code-server settings:', err.message)
+  }
+}
+
 function saveStore() {
   try {
     fs.mkdirSync(configDir(), { recursive: true })
@@ -875,6 +915,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     codeSecret = loadSecret()
     loadStore()
+    ensureCodeServerSettings()
     buildMenu()
     createWindow()
     bootCodeServer()
