@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #cfccc4; color: #33322d;
+    padding: 20px 22px; overflow-y: auto;
+  }
+  h1 { font-size: 16px; color: #23221d; margin-bottom: 4px; }
+  .sub { font-size: 12px; color: #77756b; margin-bottom: 16px; }
+  h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #77756b; margin: 18px 0 10px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tile {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    padding: 12px 6px; border: 1px solid #b0aea3; border-radius: 10px;
+    background: #c6c4bb; cursor: pointer; text-align: center;
+  }
+  .tile:hover { background: #bcbab0; }
+  .tile.added { opacity: .45; cursor: default; }
+  .tile.added:hover { background: #c6c4bb; }
+  .icon {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 17px;
+  }
+  .tile .name { font-size: 12px; color: #3f3e37; }
+  .badge { font-size: 10px; color: #2f7d3a; font-weight: 600; }
+  form { margin-top: 8px; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; gap: 8px; }
+  input, select {
+    flex: 1; min-width: 0; padding: 9px 11px; font-size: 13px;
+    background: #e9e7df; color: #2c2b26;
+    border: 1px solid #b0aea3; border-radius: 7px;
+  }
+  input:focus, select:focus { outline: none; border-color: #7d7b72; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  button.btn {
+    padding: 9px 18px; font-size: 13px; font-weight: 650; cursor: pointer;
+    border-radius: 8px; border: 1px solid #3c8144; color: #fff;
+    background: #4a9d52;                 /* flat SNES green */
+  }
+  button.btn:hover { background: #55ab5d; }
+  button.btn.ghost {
+    background: #c6c4bb; color: #4a483f; border-color: #b0aea3;
+  }
+  button.btn.ghost:hover { background: #bcbab0; }
+  .err { color: #c1332a; font-size: 12px; min-height: 15px; }
+  input.bad { border-color: #c1332a; }
+</style>
+</head>
+<body>
+  <h1>Add a service</h1>
+  <div class="sub">Pick a popular app, or add any web app / Mac app of your own.</div>
+
+  <h2>Popular</h2>
+  <div class="grid" id="grid"></div>
+
+  <h2>Add your own</h2>
+  <form id="custom">
+    <input id="name" placeholder="Name (e.g. My Dashboard)" autocomplete="off" />
+    <div class="row">
+      <select id="kind">
+        <option value="web">Web app (URL)</option>
+        <option value="launcher">Mac app (opens the desktop app)</option>
+      </select>
+    </div>
+    <input id="target" placeholder="https://example.com" autocomplete="off" />
+    <div class="err" id="formErr"></div>
+    <div class="actions">
+      <button type="button" class="btn ghost" id="cancel">Cancel</button>
+      <button type="submit" class="btn" id="save">Add</button>
+    </div>
+  </form>
+
+<script>
+  function contrast(hex) {
+    var h = (hex || '#7c9cff').replace('#', '')
+    if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2]
+    var r = parseInt(h.substr(0,2),16), g = parseInt(h.substr(2,2),16), b = parseInt(h.substr(4,2),16)
+    return (0.299*r + 0.587*g + 0.114*b) > 150 ? '#1a1a1a' : '#ffffff'
+  }
+
+  function tile(item) {
+    var el = document.createElement('div')
+    el.className = 'tile' + (item.added ? ' added' : '')
+    var icon = document.createElement('div')
+    icon.className = 'icon'
+    icon.style.background = item.color || '#7c9cff'
+    icon.style.color = contrast(item.color)
+    icon.textContent = item.name.charAt(0).toUpperCase()
+    var name = document.createElement('div')
+    name.className = 'name'
+    name.textContent = item.name
+    el.appendChild(icon)
+    el.appendChild(name)
+    if (item.added) {
+      var badge = document.createElement('div')
+      badge.className = 'badge'
+      badge.textContent = 'Added'
+      el.appendChild(badge)
+    } else {
+      el.onclick = function () { window.add.addCatalog(item.id) }
+    }
+    return el
+  }
+
+  window.add.getCatalog().then(function (list) {
+    var grid = document.getElementById('grid')
+    grid.innerHTML = ''
+    ;(list || []).forEach(function (item) { grid.appendChild(tile(item)) })
+  })
+
+  var kind = document.getElementById('kind')
+  var target = document.getElementById('target')
+  kind.onchange = function () {
+    target.placeholder = kind.value === 'launcher' ? 'App name (e.g. Signal)' : 'https://example.com'
+    target.value = ''
+  }
+
+  var formErr = document.getElementById('formErr')
+  function showErr(msg) { formErr.textContent = msg || ''; target.classList.toggle('bad', !!msg) }
+  target.oninput = function () { showErr('') }
+
+  document.getElementById('cancel').onclick = function () { window.add.close() }
+  document.getElementById('custom').onsubmit = function (e) {
+    e.preventDefault()
+    var name = document.getElementById('name').value.trim()
+    var val = target.value.trim()
+    if (!name) { showErr('Give it a name.'); return }
+    if (!val) { showErr(kind.value === 'launcher' ? 'Enter the app name.' : 'Enter a URL.'); return }
+
+    if (kind.value === 'launcher') {
+      window.add.addCustom({ name: name, type: 'launcher', app: val })
+      return
+    }
+
+    var url = /^https?:\/\//i.test(val) ? val : 'https://' + val
+    var host
+    try { host = new URL(url).hostname } catch (_) { host = '' }
+    if (!host) { showErr('That doesn’t look like a valid URL.'); return }
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1') {
+      showErr('Local addresses aren’t allowed for web tabs.'); return
+    }
+    if (host.indexOf('.') === -1) { showErr('That doesn’t look like a valid URL.'); return }
+    window.add.addCustom({ name: name, type: 'web', url: url })
+  }
+</script>
+</body>
+</html>

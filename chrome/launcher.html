@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root { color-scheme: light; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #cfccc4; color: #33322d;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px; padding: 40px; text-align: center;
+  }
+  .icon {
+    width: 76px; height: 76px; border-radius: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: 700; color: #f4f3ee;
+    background: #7d7b72;              /* flat secondary grey */
+  }
+  h1 { font-size: 20px; color: #23221d; margin: 0; }
+  p { margin: 0; color: #6f6d64; max-width: 380px; line-height: 1.5; }
+  button {
+    margin-top: 6px; padding: 12px 26px;
+    border: 1px solid #3c8144; border-radius: 9px;
+    color: #fff; font-size: 14px; font-weight: 650; cursor: pointer;
+    background: #4a9d52;             /* flat SNES green */
+  }
+  button:hover { background: #55ab5d; }
+  .err { color: #c1332a; font-size: 12px; min-height: 15px; }
+</style>
+</head>
+<body>
+  <div class="icon" id="icon">?</div>
+  <h1 id="title">App</h1>
+  <p id="desc">This app has no web version, so it runs as a native desktop app.</p>
+  <button id="open">Open</button>
+  <div class="err" id="err"></div>
+<script>
+  var appName = null
+  document.getElementById('open').onclick = function () {
+    if (!appName) return
+    document.getElementById('err').textContent = ''
+    window.hub.launch(appName)
+  }
+  window.hub.onLauncherInit(function (data) {
+    appName = data.app
+    document.getElementById('title').textContent = data.name
+    document.getElementById('icon').textContent = (data.name || '?').charAt(0).toUpperCase()
+    document.getElementById('open').textContent = 'Open ' + data.name
+  })
+  window.hub.onLaunchResult(function (data) {
+    if (data && data.ok === false) {
+      document.getElementById('err').textContent = 'Couldn’t open ' + data.app + ' — is it installed?'
+    }
+  })
+</script>
+</body>
+</html>

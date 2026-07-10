@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #cfccc4;              /* SNES light grey, flat */
+    border-bottom: 1px solid #a5a399;
+    color: #33322d;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 12px 0 88px;           /* clear the macOS traffic lights */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-app-region: drag;
+  }
+  #tabs { display: flex; flex-wrap: nowrap; gap: 5px; overflow-x: auto; overflow-y: hidden; }
+  #tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    -webkit-app-region: no-drag;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 32px;
+    padding: 0 14px;
+    border: 1px solid #b0aea3;
+    border-radius: 7px;
+    background: transparent;
+    color: #55534b;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tab:hover { background: #c3c1b7; color: #3a3931; }
+  .tab.active {
+    /* the secondary, darker grey of an SNES controller — flat, no shadow */
+    background: #7d7b72;
+    border-color: #6c6a61;
+    color: #f4f3ee;
+  }
+  /* Super Famicom face button — flat, matte, no gloss */
+  .dot {
+    width: 12px; height: 12px; border-radius: 50%; flex: none;
+    background: var(--btn, #c63a30);
+  }
+  /* sleeping tab: dimmed, hollow dot */
+  .tab.asleep { opacity: .5; }
+  .tab.asleep .dot { background: transparent; border: 1.5px solid #8f8d84; }
+  /* drag-to-reorder */
+  .tab.dragging { opacity: .4; }
+  .tab.drop-before { box-shadow: inset 3px 0 0 #c63a30; }
+  .tab.drop-after { box-shadow: inset -3px 0 0 #c63a30; }
+  /* unread count badge */
+  .badge {
+    min-width: 16px; height: 16px; padding: 0 4px; margin-left: 1px;
+    border-radius: 8px; background: #c63a30; color: #fff;
+    font-size: 10px; font-weight: 700; line-height: 16px; text-align: center;
+  }
+  /* Clear all button — always present, tints red when there's unread */
+  .clear {
+    -webkit-app-region: no-drag;
+    flex: none; height: 26px; padding: 0 11px;
+    border: 1px solid #b0aea3; border-radius: 7px;
+    background: transparent; color: #7a786e;
+    font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .clear:hover { background: #c3c1b7; color: #33322d; }
+  .clear.has { background: #c63a30; border-color: #a83128; color: #fff; }
+  .clear.has:hover { background: #d2453a; color: #fff; }
+  .add {
+    -webkit-app-region: no-drag;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; flex: none;
+    border: 1px solid #b0aea3; border-radius: 7px;
+    background: transparent; color: #5a5850;
+    font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  .add:hover { background: #c3c1b7; color: #33322d; }
+  .spacer { flex: 1; }
+  .hint {
+    -webkit-app-region: no-drag;
+    font-size: 11px; color: #7a786e; white-space: nowrap;
+  }
+  .empty { font-size: 12px; color: #7a786e; }
+</style>
+</head>
+<body>
+  <div id="tabs"></div>
+  <button class="add" id="add" title="Add a service (⌘T)">+</button>
+  <span id="emptyMsg" class="empty" style="display:none">Add a service &rarr;</span>
+  <div class="spacer"></div>
+  <button class="clear" id="clear" title="Mark all tabs as read (⌥⌘C)">Clear all</button>
+  <div class="hint">&#8984;1&ndash;9 &middot; right-click to remove</div>
+<script>
+  // Super Famicom face-button colours: A red, B yellow, X blue, Y green.
+  var FACE = ['#c63a30', '#e0a81e', '#2f6cb2', '#4a9d52']
+  var tabsEl = document.getElementById('tabs')
+  var emptyMsg = document.getElementById('emptyMsg')
+  var clearEl = document.getElementById('clear')
+  var services = []
+  var active = null
+  var unread = {}
+  var dragId = null
+
+  function clearDropMarks() {
+    var els = tabsEl.querySelectorAll('.drop-before, .drop-after')
+    for (var i = 0; i < els.length; i++) els[i].classList.remove('drop-before', 'drop-after')
+  }
+
+  function dropReorder(dragged, targetId, before) {
+    var ids = services.map(function (s) { return s.id })
+    var from = ids.indexOf(dragged)
+    if (from < 0) return
+    ids.splice(from, 1)
+    var to = ids.indexOf(targetId)
+    if (to < 0) ids.push(dragged)
+    else ids.splice(before ? to : to + 1, 0, dragged)
+    dragId = null
+    window.hub.reorder(ids)
+    services.sort(function (a, b) { return ids.indexOf(a.id) - ids.indexOf(b.id) })
+    clearDropMarks()
+    render()
+  }
+
+  function render() {
+    tabsEl.innerHTML = ''
+    var activeEl = null
+    for (var i = 0; i < services.length; i++) {
+      var s = services[i]
+      var b = document.createElement('button')
+      b.className = 'tab' + (s.id === active ? ' active' : '') + (s.asleep ? ' asleep' : '')
+      b.title = s.asleep ? s.name + ' (sleeping — click to wake)' : s.name
+      var dot = document.createElement('span')
+      dot.className = 'dot'
+      dot.style.setProperty('--btn', FACE[i % FACE.length])
+      b.appendChild(dot)
+      b.appendChild(document.createTextNode(s.name))
+      var n = unread[s.id] || 0
+      if (n > 0 && s.id !== active) {
+        var bd = document.createElement('span')
+        bd.className = 'badge'
+        bd.textContent = n > 99 ? '99+' : String(n)
+        b.appendChild(bd)
+      }
+      b.onclick = (function (id) { return function () { window.hub.switchTab(id) } })(s.id)
+      b.oncontextmenu = (function (id) {
+        return function (e) { e.preventDefault(); window.hub.tabMenu(id) }
+      })(s.id)
+      b.draggable = true
+      b.ondragstart = (function (id, el) { return function (e) {
+        dragId = id; el.classList.add('dragging')
+        try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id) } catch (_) {}
+      } })(s.id, b)
+      b.ondragend = function () {
+        dragId = null; clearDropMarks()
+        var d = tabsEl.querySelector('.dragging'); if (d) d.classList.remove('dragging')
+      }
+      b.ondragover = (function (id, el) { return function (e) {
+        if (!dragId || dragId === id) return
+        e.preventDefault()
+        try { e.dataTransfer.dropEffect = 'move' } catch (_) {}
+        var r = el.getBoundingClientRect()
+        clearDropMarks()
+        el.classList.add(e.clientX < r.left + r.width / 2 ? 'drop-before' : 'drop-after')
+      } })(s.id, b)
+      b.ondrop = (function (id, el) { return function (e) {
+        e.preventDefault()
+        if (!dragId || dragId === id) { clearDropMarks(); return }
+        var r = el.getBoundingClientRect()
+        dropReorder(dragId, id, e.clientX < r.left + r.width / 2)
+      } })(s.id, b)
+      if (s.id === active) activeEl = b
+      tabsEl.appendChild(b)
+    }
+    emptyMsg.style.display = services.length ? 'none' : 'inline'
+    if (activeEl) activeEl.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    renderClear()
+  }
+
+  function renderClear() {
+    var total = 0
+    for (var k in unread) total += unread[k]
+    clearEl.className = 'clear' + (total > 0 ? ' has' : '')
+    clearEl.textContent = total > 0 ? 'Clear all (' + total + ')' : 'Clear all'
+  }
+
+  tabsEl.addEventListener('wheel', function (e) {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tabsEl.scrollLeft += e.deltaY; e.preventDefault() }
+  }, { passive: false })
+
+  document.getElementById('add').onclick = function () { window.hub.openAdd() }
+  clearEl.onclick = function () { window.hub.clearUnread() }
+  window.hub.onServices(function (list) { services = list || []; render() })
+  window.hub.onActive(function (id) { active = id; render() })
+  window.hub.onUnread(function (map) { unread = map || {}; render() })
+</script>
+</body>
+</html>

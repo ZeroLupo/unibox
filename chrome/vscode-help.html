@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root { color-scheme: light; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #cbc9c1;
+    color: #33322d;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+  }
+  .card { max-width: 560px; }
+  h1 { font-size: 20px; margin: 0 0 10px; color: #23221d; }
+  p { line-height: 1.55; color: #56544c; margin: 0 0 14px; }
+  code, pre {
+    font-family: "SF Mono", ui-monospace, Menlo, monospace;
+    font-size: 13px;
+  }
+  pre {
+    background: #e9e7df;
+    border: 1px solid #b0aea3;
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: #2c2b26;
+    overflow-x: auto;
+  }
+  .muted { font-size: 12px; color: #77756b; }
+  button {
+    margin-top: 4px;
+    padding: 10px 22px;
+    border: 1px solid #3c8144;
+    border-radius: 9px;
+    color: #fff; font-size: 13px; font-weight: 650; cursor: pointer;
+    background: #4a9d52;
+  }
+  button:hover { background: #55ab5d; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Couldn&rsquo;t start VS Code</h1>
+    <p>Unibox tried to launch <code>code-server</code> but it isn&rsquo;t on the PATH,
+       or it failed to bind. Install it, then hit Retry (no need to relaunch):</p>
+    <pre>brew install code-server</pre>
+    <p class="muted">Or, without Homebrew:</p>
+    <pre>curl -fsSL https://code-server.dev/install.sh | sh</pre>
+    <p class="muted">If it&rsquo;s installed somewhere unusual, set the full path before launching:
+       <code>HUB_CODE_SERVER_BIN=/path/to/code-server npm start</code>.
+       You can also change the port and workspace folder in <code>config.js</code>.</p>
+    <button id="retry">Retry</button>
+  </div>
+<script>
+  document.getElementById('retry').onclick = function () { window.hub.retry() }
+</script>
+</body>
+</html>

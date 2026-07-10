@@ -1,0 +1,40 @@
+{
+  "name": "unibox",
+  "version": "0.1.1",
+  "description": "One window for Slack, Notion, VS Code, and more",
+  "main": "main.js",
+  "author": "Matt",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac --dir"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "cool.unibox.app",
+    "productName": "Unibox",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "config.js",
+      "catalog.js",
+      "preload-chrome.js",
+      "preload-service.js",
+      "preload-add.js",
+      "chrome/**",
+      "icon.png"
+    ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.productivity",
+      "target": "dir",
+      "identity": null
+    }
+  }
+}

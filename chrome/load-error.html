@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  :root { color-scheme: light; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #cbc9c1;
+    color: #33322d;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 40px;
+    text-align: center;
+  }
+  h1 { font-size: 19px; margin: 0; color: #23221d; }
+  p { margin: 0; color: #6f6d64; max-width: 420px; line-height: 1.5; }
+  button {
+    margin-top: 6px;
+    padding: 11px 24px;
+    border: 1px solid #3c8144;
+    border-radius: 9px;
+    color: #fff; font-size: 13px; font-weight: 650; cursor: pointer;
+    background: #4a9d52;
+  }
+  button:hover { background: #55ab5d; }
+</style>
+</head>
+<body>
+  <h1>Couldn&rsquo;t load this tab</h1>
+  <p>You might be offline or on a captive-portal network. It&rsquo;ll retry
+     automatically when you&rsquo;re back, or you can retry now.</p>
+  <button id="retry">Retry</button>
+<script>
+  document.getElementById('retry').onclick = function () { window.hub.retry() }
+  window.addEventListener('online', function () { window.hub.retry() })
+</script>
+</body>
+</html>
