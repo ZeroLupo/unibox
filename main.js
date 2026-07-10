@@ -23,7 +23,13 @@ const DOT_PALETTE = ['#7c9cff', '#f2777a', '#66c28e', '#e6b450', '#c792ea', '#4d
 const NOTIFY_SHIM = `(function(){
   if (window.__uniboxNotif) return; window.__uniboxNotif = true;
   var N = window.Notification; if (!N) return;
-  function W(t, o){ try { window.postMessage({ __uniboxPing: 1 }, '*'); } catch (e) {} return new N(t, o); }
+  function W(t, o){
+    try { window.postMessage({ __uniboxPing: 1 }, '*'); } catch (e) {}
+    if (window.__uniboxMuted) {
+      return { close: function(){}, addEventListener: function(){}, removeEventListener: function(){}, dispatchEvent: function(){ return false; }, onclick: null, onclose: null, onerror: null, onshow: null };
+    }
+    return new N(t, o);
+  }
   try {
     W.prototype = N.prototype;
     Object.defineProperty(W, 'permission', { get: function(){ return N.permission; } });
@@ -109,6 +115,8 @@ function sanitizeServices(list) {
     } else if (type === 'launcher') {
       svc.app = (typeof raw.app === 'string' && raw.app.trim()) || name
     }
+    if (raw.keepAwake) svc.keepAwake = true
+    if (raw.muted) svc.muted = true
     const base = (typeof raw.id === 'string' && raw.id.trim()) || slug(name) || 'app'
     let id = base
     let n = 1
@@ -312,13 +320,14 @@ function killCodeServer() {
 
 function configurePartition(partition, svc) {
   const ses = session.fromPartition(partition)
-  const allowed = new Set(['clipboard-read', 'clipboard-sanitized-write'])
-  if (svc.type === 'web') {
-    allowed.add('notifications')
-    if (svc.media) allowed.add('media')
+  // Reads the live service object, so toggling mute takes effect immediately.
+  const decide = (permission) => {
+    if (permission === 'notifications') return svc.type === 'web' && !svc.muted
+    if (permission === 'media') return svc.type === 'web' && !!svc.media
+    return permission === 'clipboard-read' || permission === 'clipboard-sanitized-write'
   }
-  ses.setPermissionRequestHandler((_wc, permission, cb) => cb(allowed.has(permission)))
-  ses.setPermissionCheckHandler((_wc, permission) => allowed.has(permission))
+  ses.setPermissionRequestHandler((_wc, permission, cb) => cb(decide(permission)))
+  ses.setPermissionCheckHandler((_wc, permission) => decide(permission))
 }
 
 // Web tabs may roam http(s) (SSO works) but never reach file:// or the local
@@ -405,7 +414,9 @@ function createServiceView(svc) {
       if (!viewGone(view)) view.webContents.loadFile(path.join(CHROME, 'load-error.html'))
     })
     view.webContents.on('did-finish-load', () => {
-      if (!viewGone(view)) view.webContents.executeJavaScript(NOTIFY_SHIM).catch(() => {})
+      if (viewGone(view)) return
+      view.webContents.executeJavaScript(NOTIFY_SHIM).catch(() => {})
+      applyMute(view, svc.muted)
     })
     view.webContents.loadURL(svc.url)
   }
@@ -512,7 +523,7 @@ function pushServices() {
   if (!chromeView || !tabbarReady) return
   chromeView.webContents.send('services', services.map((s) => ({
     id: s.id, name: s.name, color: s.color, type: s.type,
-    asleep: hibernated.has(s.id), keepAwake: !!s.keepAwake,
+    asleep: hibernated.has(s.id), keepAwake: !!s.keepAwake, muted: !!s.muted,
   })))
   if (activeId) chromeView.webContents.send('active', activeId)
   sendUnread()
@@ -703,6 +714,20 @@ function toggleKeepAwake(id) {
   persistAndRefresh()
 }
 
+function applyMute(view, muted) {
+  if (viewGone(view)) return
+  view.webContents.executeJavaScript('window.__uniboxMuted = ' + (muted ? 'true' : 'false')).catch(() => {})
+}
+
+function toggleMute(id) {
+  const svc = services.find((s) => s.id === id)
+  if (!svc) return
+  svc.muted = !svc.muted
+  const view = views.get(id)
+  if (view) applyMute(view, svc.muted) // permission handler already reads live svc.muted
+  persistAndRefresh()
+}
+
 // ---------------------------------------------------------------------------
 // add panel (separate small window)
 // ---------------------------------------------------------------------------
@@ -814,6 +839,10 @@ ipcMain.on('tab-menu', (_e, id) => {
   if (!svc || !baseWindow) return
   const items = [{ label: `Reload ${svc.name}`, click: () => reloadService(id) }]
   if (svc.type === 'web') {
+    items.push({
+      label: svc.muted ? 'Unmute notifications' : 'Mute notifications',
+      click: () => toggleMute(id),
+    })
     items.push({
       label: svc.keepAwake ? 'Allow sleeping' : 'Keep awake',
       click: () => toggleKeepAwake(id),

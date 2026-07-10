@@ -53,6 +53,7 @@
   /* sleeping tab: dimmed, hollow dot */
   .tab.asleep { opacity: .5; }
   .tab.asleep .dot { background: transparent; border: 1.5px solid #8f8d84; }
+  .mute-mark { font-size: 11px; opacity: .6; margin-left: 1px; }
   /* drag-to-reorder */
   .tab.dragging { opacity: .4; }
   .tab.drop-before { box-shadow: inset 3px 0 0 #c63a30; }
@@ -142,6 +143,12 @@
       dot.style.setProperty('--btn', FACE[i % FACE.length])
       b.appendChild(dot)
       b.appendChild(document.createTextNode(s.name))
+      if (s.muted) {
+        var mm = document.createElement('span')
+        mm.className = 'mute-mark'
+        mm.textContent = '🔇'
+        b.appendChild(mm)
+      }
       var n = unread[s.id] || 0
       if (n > 0 && s.id !== active) {
         var bd = document.createElement('span')
