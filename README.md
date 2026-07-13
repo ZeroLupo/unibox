@@ -32,7 +32,7 @@ your editor. Web tabs load immediately; sign in once and they stay logged in.
   Notion, ChatGPT, and more.
 - **Add your own** — paste any URL for a web tab, or name a Mac app for a launch
   tile (for apps with no web version, like Signal — the tile opens the desktop app).
-- **Right-click a tab** for: **Mute notifications** (silence its banners + sounds, unread still counts), **Keep awake**, **Sleep now**, **Reload**, **Remove**.
+- **Right-click a tab** for: **Mute** (silences *all* its sound — desktop alerts and in-app dings like WhatsApp's — while unread still counts), **Keep awake**, **Sleep now**, **Reload**, **Remove**.
 - **Drag a tab** left/right to reorder it — the order and the `⌘1-9` shortcuts follow.
 
 Your tabs live in `~/.config/unibox/services.json` and change live, no restart.
@@ -63,9 +63,11 @@ strip (or **⌥⌘C**, or View → Clear All Unread) wipes every badge at once.
 It's best-effort: apps that don't put a count in their title or fire a notification
 won't badge, and a sleeping tab keeps its last known count until you open it.
 
-**Hate the dinging?** Right-click a tab → **Mute notifications** to silence that
-platform's banners and sounds. The unread badge still updates, so you stay informed
-without the noise. Mute persists across restarts.
+**Hate the dinging?** Right-click a tab → **Mute** to silence that platform
+completely — desktop alerts *and* the in-app sound it plays itself (WhatsApp's
+ding, Slack's knock). The tab's whole audio output is muted, so unmute it if you
+want to hear a voice note or take a call there. The unread badge still updates,
+so you stay informed without the noise. Mute persists across restarts.
 
 ## Keyboard
 

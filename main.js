@@ -758,6 +758,9 @@ function toggleKeepAwake(id) {
 
 function applyMute(view, muted) {
   if (viewGone(view)) return
+  // Silence in-app sounds (WhatsApp's ding etc.) — a separate channel from the
+  // desktop notification, which the shim/permission below handle.
+  try { view.webContents.setAudioMuted(!!muted) } catch { /* ignore */ }
   view.webContents.executeJavaScript('window.__uniboxMuted = ' + (muted ? 'true' : 'false')).catch(() => {})
 }
 
@@ -882,7 +885,7 @@ ipcMain.on('tab-menu', (_e, id) => {
   const items = [{ label: `Reload ${svc.name}`, click: () => reloadService(id) }]
   if (svc.type === 'web') {
     items.push({
-      label: svc.muted ? 'Unmute notifications' : 'Mute notifications',
+      label: svc.muted ? 'Unmute' : 'Mute (silence sounds + alerts)',
       click: () => toggleMute(id),
     })
     items.push({
