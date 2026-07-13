@@ -62,7 +62,10 @@ const unread = new Map()      // id -> unread count
 // ---------------------------------------------------------------------------
 
 function configDir() { return path.join(app.getPath('home'), '.config', 'unibox') }
-function partitionFor(svc) { return `persist:${svc.id}` }
+// A service's session partition. Services in the same `group` share one login
+// (e.g. all Google apps → persist:google); otherwise it's per-service.
+function partitionFor(svc) { return `persist:${svc.group || svc.id}` }
+function groupForHost(host) { return /(^|\.)google\.com$/i.test(host || '') ? 'google' : '' }
 function viewGone(view) { return !view || !view.webContents || view.webContents.isDestroyed() }
 function isCodeServer(svc) { return svc && svc.type === 'codeserver' }
 
@@ -129,6 +132,12 @@ function sanitizeServices(list) {
     taken.add(id)
     svc.id = id
     svc.color = raw.color || (catalogById[id] && catalogById[id].color) || pickColor(id)
+    // Shared-login group: explicit, else from catalog, else inferred from a
+    // known SSO host (so existing Gmail/Calendar/Sheets tabs consolidate).
+    const grp = (typeof raw.group === 'string' && raw.group.trim()) ||
+      (catalogById[id] && catalogById[id].group) ||
+      (svc.type === 'web' ? groupForHost(hostOf(svc.url)) : '')
+    if (grp) svc.group = grp
     out.push(svc)
   }
   return out
@@ -624,7 +633,7 @@ function addService(spec) {
     if (services.some((s) => s.id === spec.catalogId)) { switchTab(spec.catalogId); return true }
     const c = catalogById[spec.catalogId]
     if (!c) return false
-    svc = { id: c.id, type: c.type, name: c.name, url: c.url, app: c.app, color: c.color, media: c.media }
+    svc = { id: c.id, type: c.type, name: c.name, url: c.url, app: c.app, color: c.color, media: c.media, group: c.group }
   } else {
     const base = slug(spec && spec.name) || 'app'
     // Never alias a catalog id — that would silently share its session partition.
@@ -638,6 +647,8 @@ function addService(spec) {
       svc.url = normalizeUrl(spec && spec.url)
       if (!svc.url || isLoopbackUrl(svc.url)) return false // keep web tabs off the local editor / loopback
       if (spec && spec.media) svc.media = true
+      const grp = groupForHost(hostOf(svc.url)) // a custom Google URL joins the shared Google login
+      if (grp) svc.group = grp
     } else {
       svc.app = (spec && spec.app) || svc.name
     }
