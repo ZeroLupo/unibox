@@ -685,6 +685,19 @@ function reloadService(id) {
   view.webContents.loadURL(svc.url)
 }
 
+// Wipe a web tab's cookies/storage/cache and reload — fixes a wedged session
+// (e.g. Google "turn on / clear cookies"). Signs you out of that tab.
+async function resetService(id) {
+  const svc = services.find((s) => s.id === id)
+  if (!svc || svc.type !== 'web') return
+  const ses = session.fromPartition(partitionFor(svc))
+  try { await ses.clearStorageData(); await ses.clearCache() } catch (err) {
+    console.error('[unibox] clear failed:', err.message)
+  }
+  const view = views.get(id)
+  if (view && !viewGone(view)) view.webContents.loadURL(svc.url)
+}
+
 function launchApp(appName, senderWC) {
   execFile('open', ['-a', appName], (err) => {
     if (err && senderWC && !senderWC.isDestroyed()) {
@@ -884,6 +897,7 @@ ipcMain.on('tab-menu', (_e, id) => {
   if (!svc || !baseWindow) return
   const items = [{ label: `Reload ${svc.name}`, click: () => reloadService(id) }]
   if (svc.type === 'web') {
+    items.push({ label: 'Clear cookies & reload (signs out)', click: () => resetService(id) })
     items.push({
       label: svc.muted ? 'Unmute' : 'Mute (silence sounds + alerts)',
       click: () => toggleMute(id),

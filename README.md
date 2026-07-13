@@ -32,7 +32,7 @@ your editor. Web tabs load immediately; sign in once and they stay logged in.
   Notion, ChatGPT, and more.
 - **Add your own** — paste any URL for a web tab, or name a Mac app for a launch
   tile (for apps with no web version, like Signal — the tile opens the desktop app).
-- **Right-click a tab** for: **Mute** (silences *all* its sound — desktop alerts and in-app dings like WhatsApp's — while unread still counts), **Keep awake**, **Sleep now**, **Reload**, **Remove**.
+- **Right-click a tab** for: **Mute** (silences *all* its sound — desktop alerts and in-app dings like WhatsApp's — while unread still counts), **Clear cookies & reload** (wipes that tab's session to fix a wedged login, e.g. a Google "turn on / clear cookies" error), **Keep awake**, **Sleep now**, **Reload**, **Remove**.
 - **Drag a tab** left/right to reorder it — the order and the `⌘1-9` shortcuts follow.
 
 Your tabs live in `~/.config/unibox/services.json` and change live, no restart.
