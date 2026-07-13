@@ -455,9 +455,11 @@ function createServiceView(svc) {
     })
     view.webContents.on('did-finish-load', () => {
       if (viewGone(view)) return
+      view.webContents.setZoomFactor(1) // pin to 100%; fractional zoom nudges buttons off by a pixel
       view.webContents.executeJavaScript(NOTIFY_SHIM).catch(() => {})
       applyMute(view, svc.muted)
     })
+    view.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}) // no accidental pinch-zoom
     view.webContents.loadURL(svc.url)
   }
   return view
