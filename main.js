@@ -38,6 +38,11 @@ const NOTIFY_SHIM = `(function(){
   } catch (e) {}
 })();`
 
+// Google Docs/Sheets/Drive fail with a "Loading issue — clear your cache and
+// cookies" page under Chromium's third-party storage partitioning (default-on),
+// which breaks their cross-site cookie/storage sharing. Restore classic behavior.
+app.commandLine.appendSwitch('disable-features', 'ThirdPartyStoragePartitioning')
+
 let baseWindow = null
 let chromeView = null
 let addWindow = null
